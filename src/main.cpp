@@ -63,7 +63,9 @@ String authorizedUIDs[] = {"53 56 29 56"}; // UID (white card) authorized
 int numAuthorized = 1; 
 
 //--- BME280 ---
-//--- SD Card Reader ---
+//--- SD Card Reader --- Based on [*ref*], Lab 5 handout, base code
+const int chipSelect = 2;
+File dataFile; 
 
 //-- Functions --
 
@@ -174,6 +176,16 @@ void setup(){
     //LED code
     pinMode(Green_LED, OUTPUT); 
     pinMode(Red_LED, OUTPUT);
+
+    //SD Card code
+    Serial.println("Initializing SD Card...");
+
+    if( SD.begin(chipSelect) ) { 
+      Serial.println("SD Card Found"); 
+      } 
+      else { 
+      Serial.println("SD Card Not Found"); 
+      } 
 }
 
 void loop(){
