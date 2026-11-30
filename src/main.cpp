@@ -10,6 +10,7 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <MFRC522.h>
+#include <FS.h>
 
 //-- Pin Definitions --
 //--- Common Pins ---
@@ -68,6 +69,20 @@ const int chipSelect = 2;
 File dataFile; 
 
 //-- Functions --
+// Save the UID to SD card
+void saveToSD(String uid) {
+  File file = SD.open("/attendence.csv", FILE_APPEND);
+
+  if (file) {
+      file.println(uid);
+      file.close();
+
+      Serial.println("UID saved successfully!");
+  }
+  else {
+    Serial.println("Error opening CSV file");
+  }
+}
 
 // getsUID() turns the card's UID into text
 String getUID()
@@ -193,7 +208,9 @@ void loop(){
     //Card Dectection
     if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true) 
     { 
-    String uid = getUID(); 
+    String uid = getUID();
+    Serial.println("Scanned UID: " + uid);
+    saveToSD(uid);
     onCardScanned(uid); 
     rfid.PICC_HaltA(); 
     rfid.PCD_StopCrypto1(); 
@@ -204,4 +221,22 @@ void loop(){
     { 
     onTimerExpired(); 
     } 
+
+//     // Check RFID cards
+//     if (!rfid.PICC_IsNewCardPresent()) {
+//         return;
+//     }
+
+//      if (!rfid.PICC_ReadCardSerial()) {
+//         return;
+//     }
+
+//     String uid = getUID();
+
+//     Serial.println("Scanned UID: " + uid);
+
+//     saveToSD(uid);
+
+//     rfid.PICC_HaltA();
+//     rfid.PCD_StopCrypto1();
 }
