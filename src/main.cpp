@@ -28,19 +28,22 @@
 #define Pot_PIN 34 //Potentiometer wiper 
 
 //--- OLED Pins---
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+
 #define OLED_CS 15
 #define OLED_DC 16
 #define OLED_RST 17
 
 //--- MFRC255 Pins --- Based on [*ref*], Lab 9 handout, base code
 #define RFID_SDA 5
-#define RFID_RST 22
+#define RFID_RST 14
 
 MFRC522 rfid(RFID_SDA, RFID_RST); // instance of MFRC522
 
 //--- BME280 Pins ---
 #define BMP280_SDA 21
-#define BMP280_CLK 14
+#define BMP280_CLK 22
 
 //--- SD Card Reader Pins ---
 #define SD_CS 2
@@ -58,6 +61,15 @@ unsigned long lastScanTime = 0;
 //--- Pushbutton ---
 //--- Potentiometer ---
 //--- OLED ---
+Adafruit_SSD1306 display(
+    SCREEN_WIDTH,
+    SCREEN_HEIGHT,
+    MOSI_PIN,
+    CLK_PIN,
+    OLED_DC,
+    OLED_RST,
+    OLED_CS
+);
 //--- MFRC255 ---
 String authorizedUIDs[] = {"53 56 29 56"}; // UID (white card) authorized 
 int numAuthorized = 1; 
@@ -194,6 +206,20 @@ void setup(){
       Serial.println("BMP280 Not Found");
     }
 
+    // OLED code (initialization) | Based on [*ref*], Lab 6 handout, base code
+    display.begin(SSD1306_SWITCHCAPVCC);
+
+    // Clear Display
+    display.clearDisplay();
+
+    // Set Text Size
+    display.setTextSize(1);
+
+    // Set Text Color
+    display.setTextColor(SSD1306_WHITE);
+
+    // Update Display
+    display.display();
 }
 
 void loop(){
@@ -222,4 +248,19 @@ void loop(){
     
     delay(1000);
 
+    // Clear the display
+    display.clearDisplay();
+
+    // Move the cursor to the top-left corner
+    display.setCursor(0,0);
+
+    // Display temperture, altitude and pressure
+    display.print("Temp:");
+    display.print(temperature);
+
+    // Update the display
+    display.display();
+
+    // Wait one second
+    delay(1000);
 }
