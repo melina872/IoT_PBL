@@ -67,8 +67,7 @@ bool occupied = false;
 Adafruit_SSD1306 display(
     SCREEN_WIDTH,
     SCREEN_HEIGHT,
-    MOSI_PIN,
-    CLK_PIN,
+    &SPI,
     OLED_DC,
     OLED_RST,
     OLED_CS
@@ -184,7 +183,7 @@ void setup(){
     Serial.begin(115200);
 
     //RFID code | Based on [*ref*], Lab 9 handout, base code
-    SPI.begin();
+    SPI.begin(CLK_PIN, MISO_PIN, MOSI_PIN);
     rfid.PCD_Init();
     delay(10);
     rfid.PCD_DumpVersionToSerial();
@@ -228,6 +227,34 @@ void setup(){
 
 void loop(){
 
+     // Clear the display
+    display.clearDisplay();
+
+    // Move the cursor to the top-left corner
+    display.setCursor(0,0);
+
+    // Display temperture and status
+    if (occupied == false) {
+      display.clearDisplay();
+      display.print("Status:");
+      display.println("Free");
+      display.print("Temp:");
+      display.print(temperature);
+    }
+    else {
+      display.clearDisplay();
+      display.print("Status:");
+      display.println("Occupied");
+      display.print("Temp:");
+      display.print(temperature);
+    }
+
+    // Update the display
+    display.display();
+
+    // Wait one second
+    // delay(1000);
+
     //Card Dectection | Based on [*ref*], Lab 9 handout, base code
     if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true) 
     { 
@@ -243,38 +270,47 @@ void loop(){
     onTimerExpired(); 
     }
     
+    static unsigned long lastUpdate = 0; //help of Claude
+    if (millis() - lastUpdate >= 1000) {
+      lastUpdate = millis();
+      //read temp lab 6
+      temperature = bmp.readTemperature();
+    }
+
     //read temp lab 6
-    temperature = bmp.readTemperature();
+    // temperature = bmp.readTemperature();
     
     Serial.print("Temperature: ");
     Serial.print(temperature);
     Serial.println(" C");
     
-    delay(1000);
+    // delay(1000);
 
-    // Clear the display
-    display.clearDisplay();
+    // // Clear the display
+    // display.clearDisplay();
 
-    // Move the cursor to the top-left corner
-    display.setCursor(0,0);
+    // // Move the cursor to the top-left corner
+    // display.setCursor(0,0);
 
-    // Display temperture and status
-    if (occupied == false) {
-      display.print("Status:");
-      display.println("Free");
-      display.print("Temp:");
-      display.print(temperature);
-    }
-    else {
-      display.print("Status:");
-      display.println("Occupied");
-      display.print("Temp:");
-      display.print(temperature);
-    }
+    // // Display temperture and status
+    // if (occupied == false) {
+    //   display.clearDisplay();
+    //   display.print("Status:");
+    //   display.println("Free");
+    //   display.print("Temp:");
+    //   display.print(temperature);
+    // }
+    // else {
+    //   display.clearDisplay();
+    //   display.print("Status:");
+    //   display.println("Occupied");
+    //   display.print("Temp:");
+    //   display.print(temperature);
+    // }
 
-    // Update the display
-    display.display();
+    // // Update the display
+    // display.display();
 
-    // Wait one second
-    delay(1000);
+    // // Wait one second
+    // delay(1000);
 }
