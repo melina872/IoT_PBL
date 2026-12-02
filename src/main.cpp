@@ -20,6 +20,7 @@
 //--- LED Pins---
 #define Green_LED 25
 #define Red_LED 26
+#define Fan_LED 32
 
 //--- Pushbutton Pin (Based on [*ref*], Lab 11 handout, Part III)---
 #define Button_PIN 35 //pushbutton connected to GND
@@ -40,6 +41,7 @@ MFRC522 rfid(RFID_SDA, RFID_RST); // instance of MFRC522
 
 //--- BME280 Pins ---
 #define BMP280_SDA 21
+#define BMP280_CLK 14
 
 //--- SD Card Reader Pins ---
 #define SD_CS 2
@@ -172,18 +174,26 @@ void onCardScanned(String uid)
 void fanControl(){
   temperature = bmp.readTemperature(); //Based on [], Lab 6 handout, Part 
   int potValue = analogRead(Pot_PIN); //Reads the value of the potentiometer (Based on [], Lab 12 handout, Part VII)
-  int duty = 0;
-  ledcWrite(Red_LED, duty); //Changes the LED light based on the duty cycle (Based on [], Lab 12 handout, Part VII)
+  int difference = temperature - potValue;
+  
+
+  Serial.print("Temperature: ");
+  Serial.println(temperature);
+  Serial.print("Thermostat: ");
+  Serial.println(potValue);
+
   //Control the fan
   //Verifies if the temperature is above the potValue
   if (temperature > potValue){
-    
+    int duty = map(difference, 0, 10, 50, 255); //0 to 10 is the difference between the temperature values and the minimum for the PWM
+    ledcWrite(Fan_LED, duty); //Changes the LED light based on the duty cycle (Based on [], Lab 12 handout, Part VII)
   }
 
-  //If the temperature is above the potValue
   else{
-
+    ledcWrite(Fan_LED, 0);
   }
+
+  delay(100); //Waits 100 ms before the next reading
   
 }
 
@@ -202,7 +212,7 @@ void setup(){
   pinMode(Green_LED, OUTPUT); 
   pinMode(Red_LED, OUTPUT);
 
-  ledcAttach(Red_LED, PWM_FREQ, PWM_RES); //(Based on [], Lab 12 handout, Part VII)
+  ledcAttach(Fan_LED, PWM_FREQ, PWM_RES); //(Based on [], Lab 12 handout, Part VII)
 
 }
 
