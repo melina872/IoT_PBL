@@ -70,6 +70,7 @@ Adafruit_BMP280 bmp;
 float temperature;
 
 //--- Fan Control --- 
+#define FAN_PIN 0 //PWM channel
 const int PWM_FREQ = 5000; //initializing the PWM frequency
 const int PWM_RES = 8; //Sets the duty cycle from 0-255 (8 bits)
 
@@ -232,6 +233,8 @@ void loop(){
   { 
     onTimerExpired(); 
   } 
+
+  digitalWrite(Fan_LED, HIGH);
 
   //PWM Fan control
   fanControl(); //calls the fan control function
