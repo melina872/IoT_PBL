@@ -10,7 +10,6 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <MFRC522.h>
-//#include <FS.h>
 #include <ctime>
 
 //-- Pin Definitions --
@@ -74,6 +73,7 @@ File dataFile;
 void saveToSD(String uid) {
   File file = SD.open("/attendence.csv", FILE_APPEND);
 
+  // Get the timestamp for date and time
   time_t timestamp;
   time(&timestamp);
 
@@ -208,6 +208,7 @@ void setup(){
       Serial.println("SD Card Not Found"); 
       }
 
+    // Create CSV file and write header
     File file = SD.open("/attendence.csv", FILE_WRITE);
     if (file) {
         file.println("UIDs, Timestamp");
