@@ -20,6 +20,7 @@
 //--- LED Pins---
 #define Green_LED 25
 #define Red_LED 26
+#define Fan_LED 32
 
 //--- Pushbutton Pin (Based on [*ref*], Lab 11 handout, Part III)---
 #define Button_PIN 35 //pushbutton connected to GND
