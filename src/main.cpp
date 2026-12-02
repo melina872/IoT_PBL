@@ -10,7 +10,8 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <MFRC522.h>
-#include <FS.h>
+//#include <FS.h>
+#include <ctime>
 
 //-- Pin Definitions --
 //--- Common Pins ---
@@ -35,13 +36,13 @@
 
 //--- MFRC255 Pins --- Based on [*ref*], Lab 9 handout, base code
 #define RFID_SDA 5
-#define RFID_RST 22
+#define RFID_RST 14
 
 MFRC522 rfid(RFID_SDA, RFID_RST); // instance of MFRC522
 
 //--- BME280 Pins ---
 #define BMP280_SDA 21
-#define BMP280_CLK 14
+#define BMP280_CLK 22
 
 //--- SD Card Reader Pins ---
 #define SD_CS 2
@@ -73,8 +74,13 @@ File dataFile;
 void saveToSD(String uid) {
   File file = SD.open("/attendence.csv", FILE_APPEND);
 
+  time_t timestamp;
+  time(&timestamp);
+
   if (file) {
-      file.println(uid);
+      file.print(uid);
+      file.print(", ");
+      file.println(ctime(&timestamp));
       file.close();
 
       Serial.println("UID saved successfully!");
@@ -200,7 +206,18 @@ void setup(){
       } 
       else { 
       Serial.println("SD Card Not Found"); 
-      } 
+      }
+
+    File file = SD.open("/attendence.csv", FILE_WRITE);
+    if (file) {
+        file.println("UIDs, Timestamp");
+        file.close();
+
+        Serial.println("CSV Header Written");
+    }
+    else {
+      Serial.println("Failed to Create File");
+    }
 }
 
 void loop(){
@@ -221,22 +238,4 @@ void loop(){
     { 
     onTimerExpired(); 
     } 
-
-//     // Check RFID cards
-//     if (!rfid.PICC_IsNewCardPresent()) {
-//         return;
-//     }
-
-//      if (!rfid.PICC_ReadCardSerial()) {
-//         return;
-//     }
-
-//     String uid = getUID();
-
-//     Serial.println("Scanned UID: " + uid);
-
-//     saveToSD(uid);
-
-//     rfid.PICC_HaltA();
-//     rfid.PCD_StopCrypto1();
 }
