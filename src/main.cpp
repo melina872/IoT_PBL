@@ -80,11 +80,6 @@ Adafruit_BMP280 bmp;
 float temperature;
 
 //--- SD Card Reader ---
-
-//--- BMP280 --- Based on [], Lab 6 handout, Part 
-Adafruit_BMP280 bmp;
-float temperature;
-
 // getsUID() turns the card's UID into text | Based on [*ref*], Lab 9 handout, base code
 String getUID()
 {
@@ -182,7 +177,7 @@ void onCardScanned(String uid)
 void fanControl(){
   temperature = bmp.readTemperature(); //Based on [], Lab 6 handout, Part 
   int potValue = analogRead(Pot_PIN); //Reads the value of the potentiometer (Based on [], Lab 12 handout, Part VII)
-  int difference = temperature - potValue;
+  int difference = temperature - potValue; //Based on Abdallah
   
 
   Serial.print("Temperature: ");
@@ -192,8 +187,8 @@ void fanControl(){
 
   //Control the fan
   //Verifies if the temperature is above the potValue
-  if (temperature > potValue){
-    int duty = map(difference, 0, 10, 50, 255); //0 to 10 is the difference between the temperature values and the minimum for the PWM
+  if (potValue < temperature) {
+    int duty = map(difference, 0, 40, 0, 255); //0 to 10 is the difference between the temperature values and the minimum for the PWM
     ledcWrite(Fan_LED, duty); //Changes the LED light based on the duty cycle (Based on [], Lab 12 handout, Part VII)
   }
 
@@ -293,4 +288,6 @@ void loop(){
 
     // Wait one second
     delay(1000);
+    
+    fanControl();
 }
