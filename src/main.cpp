@@ -61,6 +61,9 @@ unsigned long lastScanTime = 0;
 //--- Pushbutton ---
 //--- Potentiometer ---
 //--- OLED ---
+
+bool occupied = false;
+
 Adafruit_SSD1306 display(
     SCREEN_WIDTH,
     SCREEN_HEIGHT,
@@ -132,7 +135,8 @@ void allIndicatorsOff()
 void onAccessGranted() 
 { 
   Serial.println("OCCUPIED"); 
-  allIndicatorsOff(); 
+  allIndicatorsOff();
+  occupied = true; 
   digitalWrite(Green_LED, HIGH); 
   startIndicatorTimer(2000); 
 } 
@@ -254,9 +258,19 @@ void loop(){
     // Move the cursor to the top-left corner
     display.setCursor(0,0);
 
-    // Display temperture, altitude and pressure
-    display.print("Temp:");
-    display.print(temperature);
+    // Display temperture and status
+    if (occupied == false) {
+      display.print("Status:");
+      display.println("Free");
+      display.print("Temp:");
+      display.print(temperature);
+    }
+    else {
+      display.print("Status:");
+      display.println("Occupied");
+      display.print("Temp:");
+      display.print(temperature);
+    }
 
     // Update the display
     display.display();
