@@ -61,7 +61,6 @@ unsigned long lastScanTime = 0;
 //--- Pushbutton ---
 //--- Potentiometer ---
 //--- OLED ---
-
 bool occupied = false;
 
 Adafruit_SSD1306 display(
@@ -72,6 +71,7 @@ Adafruit_SSD1306 display(
     OLED_RST,
     OLED_CS
 );
+
 //--- MFRC255 ---
 String authorizedUIDs[] = {"53 56 29 56"}; // UID (white card) authorized 
 int numAuthorized = 1; 
@@ -79,6 +79,13 @@ int numAuthorized = 1;
 //--- BME280 --- Based on [*ref*], Lab 7 handout, base code
 Adafruit_BMP280 bmp;
 float temperature;
+const int numReadings = 10;
+
+int readings[numReadings];      // the readings from the analog input
+int readIndex = 0;              // the index of the current reading
+int total = 0;                  // the running total
+int average = 0;                // the average
+
 
 //--- SD Card Reader ---
 
@@ -209,6 +216,11 @@ void setup(){
       Serial.println("BMP280 Not Found");
     }
 
+    // initialize all the readings to 0:
+    for (int thisReading = 0; thisReading < numReadings; thisReading++) {
+      readings[thisReading] = 0;
+    }
+
     // OLED code (initialization) | Based on [*ref*], Lab 6 handout, base code
     display.begin(SSD1306_SWITCHCAPVCC);
 
@@ -238,15 +250,15 @@ void loop(){
       display.clearDisplay();
       display.print("Status:");
       display.println("Free");
-      display.print("Temp:");
-      display.print(temperature);
+      display.print("Avg Temp:");
+      display.print(average);
     }
     else {
       display.clearDisplay();
       display.print("Status:");
       display.println("Occupied");
-      display.print("Temp:");
-      display.print(temperature);
+      display.print("Avg Temp:");
+      display.print(average);
     }
 
     // Update the display
@@ -268,9 +280,28 @@ void loop(){
     onTimerExpired(); 
     }
     
+      // subtract the last reading:
+  total = total - readings[readIndex];
+  // read from the sensor:
+  readings[readIndex] = bmp.readTemperature();
+  // add the reading to the total:
+  total = total + readings[readIndex];
+  // advance to the next position in the array:
+  readIndex = readIndex + 1;
+
+  // if we're at the end of the array...
+  if (readIndex >= numReadings) {
+    // ...wrap around to the beginning:
+    readIndex = 0;
+  }
+
+  // calculate the average:
+  average = total / numReadings;
+
     static unsigned long lastUpdate = 0; //help of Claude
-    if (millis() - lastUpdate >= 1000) {
+    if (millis() - lastUpdate >= 20000) {
       lastUpdate = millis();
+      occupied = false; // Reset occupied status every second
       //read temp lab 6
       temperature = bmp.readTemperature();
     }
