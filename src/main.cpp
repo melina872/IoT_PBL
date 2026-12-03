@@ -28,26 +28,29 @@
 #define Pot_PIN 34 //Potentiometer wiper 
 
 //--- OLED Pins---
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+
 #define OLED_CS 15
 #define OLED_DC 16
 #define OLED_RST 17
 
 //--- MFRC255 Pins --- Based on [*ref*], Lab 9 handout, base code
 #define RFID_SDA 5
-#define RFID_RST 22
+#define RFID_RST 14
 
 MFRC522 rfid(RFID_SDA, RFID_RST); // instance of MFRC522
 
 //--- BME280 Pins ---
 #define BMP280_SDA 21
-#define BMP280_CLK 14
+#define BMP280_CLK 22
 
 //--- SD Card Reader Pins ---
 #define SD_CS 2
 
 //-- Global Variables --
 //--- Common ---
-//--- LED ---
+//--- LED --- Based on [*ref*], Lab 9 handout, base code
 unsigned long indicatorStart = 0; 
 unsigned long indicatorTime = 0; 
 bool indicatorOn = false; 
@@ -58,16 +61,37 @@ unsigned long lastScanTime = 0;
 //--- Pushbutton ---
 //--- Potentiometer ---
 //--- OLED ---
+bool occupied = false;
+
+Adafruit_SSD1306 display(
+    SCREEN_WIDTH,
+    SCREEN_HEIGHT,
+    &SPI,
+    OLED_DC,
+    OLED_RST,
+    OLED_CS
+);
+
 //--- MFRC255 ---
 String authorizedUIDs[] = {"53 56 29 56"}; // UID (white card) authorized 
 int numAuthorized = 1; 
 
-//--- BME280 ---
+//--- BME280 --- Based on [*ref*], Lab 7 handout, base codeBased and StackOverflow
+Adafruit_BMP280 bmp;
+float temperature;
+const int numReadings = 10;
+
+int readings[numReadings];      // the readings from the analog input
+int readIndex = 0;              // the index of the current reading
+int total = 0;                  // the running total
+int average = 0;                // the average
+
+
 //--- SD Card Reader ---
 
 //-- Functions --
 
-// getsUID() turns the card's UID into text
+// getsUID() turns the card's UID into text | Based on [*ref*], Lab 9 handout, base code
 String getUID()
 {
     String uid = "";
@@ -87,7 +111,7 @@ String getUID()
     return uid;
 }
 
-// decides if the card is authorized or not
+// decides if the card is authorized or not | Based on [*ref*], Lab 9 handout, base code
 bool isAuthorized(String uid) 
 { 
   for (int i = 0; i < numAuthorized; i++) 
@@ -100,7 +124,7 @@ bool isAuthorized(String uid)
   return false; 
 } 
 
-// event handlers for access granted and denied
+// event handlers for access granted and denied | Based on [*ref*], Lab 9 handout, base code
 void startIndicatorTimer(unsigned long duration) 
 { 
   indicatorStart = millis(); 
@@ -117,7 +141,8 @@ void allIndicatorsOff()
 void onAccessGranted() 
 { 
   Serial.println("OCCUPIED"); 
-  allIndicatorsOff(); 
+  allIndicatorsOff();
+  occupied = true; 
   digitalWrite(Green_LED, HIGH); 
   startIndicatorTimer(2000); 
 } 
@@ -164,8 +189,8 @@ void setup(){
 
     Serial.begin(115200);
 
-    //RFID code
-    SPI.begin();
+    //RFID code | Based on [*ref*], Lab 9 handout, base code
+    SPI.begin(CLK_PIN, MISO_PIN, MOSI_PIN);
     rfid.PCD_Init();
     delay(10);
     rfid.PCD_DumpVersionToSerial();
@@ -174,11 +199,73 @@ void setup(){
     //LED code
     pinMode(Green_LED, OUTPUT); 
     pinMode(Red_LED, OUTPUT);
+
+    //BMP280 code (initialization) | Based on [*ref*], Lab 7 handout, base code
+    Wire.begin();
+ 
+    if (bmp.begin(0x76))
+    {
+     Serial.println("BMP280 Found at 0x76");
+    }
+      else if (bmp.begin(0x77))
+    {
+      Serial.println("BMP280 Found at 0x77");
+    }
+    else
+    {
+      Serial.println("BMP280 Not Found");
+    }
+
+    // initialize all the readings to 0:
+    for (int thisReading = 0; thisReading < numReadings; thisReading++) {
+      readings[thisReading] = 0;
+    }
+
+    // OLED code (initialization) | Based on [*ref*], Lab 6 handout, base code
+    display.begin(SSD1306_SWITCHCAPVCC);
+
+    // Clear Display
+    display.clearDisplay();
+
+    // Set Text Size
+    display.setTextSize(1);
+
+    // Set Text Color
+    display.setTextColor(SSD1306_WHITE);
+
+    // Update Display
+    display.display();
 }
 
 void loop(){
 
-    //Card Dectection
+     // Clear the display
+    display.clearDisplay();
+
+    // Move the cursor to the top-left corner
+    display.setCursor(0,0);
+
+    // Display temperture and status
+    if (occupied == false) {
+      display.clearDisplay();
+      display.print("Status:");
+      display.println("Free");
+      display.print("Avg Temp:");
+      display.print(average);
+    }
+    else {
+      display.clearDisplay();
+      display.print("Status:");
+      display.println("Occupied");
+      display.print("Avg Temp:");
+      display.print(average);
+    }
+
+    // Update the display
+    display.display();
+
+
+    //Card Dectection | Based on [*ref*], Lab 9 handout, base code
     if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true) 
     { 
     String uid = getUID(); 
@@ -187,9 +274,43 @@ void loop(){
     rfid.PCD_StopCrypto1(); 
     } 
 
-    // Indicator Timer
+    // Indicator Timer | Based on [*ref*], Lab 9 handout, base code
     if (indicatorOn == true && millis() - indicatorStart >= indicatorTime) 
     { 
     onTimerExpired(); 
-    } 
+    }
+    
+    // calculate average | Based on [*ref*], StackOverflow
+    // subtract the last reading:
+    total = total - readings[readIndex];
+    // read from the sensor:
+    readings[readIndex] = bmp.readTemperature();
+    // add the reading to the total:
+    total = total + readings[readIndex];
+    // advance to the next position in the array:
+    readIndex = readIndex + 1;
+
+    // if we're at the end of the array...
+    if (readIndex >= numReadings) {
+      // ...wrap around to the beginning:
+      readIndex = 0;
+    }
+
+    // calculate the average:
+    average = total / numReadings;
+
+    static unsigned long lastUpdate = 0; //help of Claude
+    if (millis() - lastUpdate >= 20000) {
+      lastUpdate = millis();
+      occupied = false; // Reset occupied status every second
+      //read temp lab 6
+      temperature = bmp.readTemperature();
+    }
+
+
+    
+    Serial.print("Temperature: ");
+    Serial.print(temperature);
+    Serial.println(" C");
+    
 }
