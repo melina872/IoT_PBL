@@ -13,34 +13,54 @@
 
 //-- Pin Definitions --
 //--- Common Pins ---
+#define MOSI_PIN 23
+#define MISO_PIN 19
+#define CLK_PIN 18
+
 //--- LED Pins---
 #define Green_LED 25
 #define Red_LED 26
+#define Fan_LED 32
 
-//--- Pushbutton Pin (Based on [*ref*], Lab 11 handout, Part III)---
+//--- Pushbutton Pin (Based on [1], Lab 12 handout, Part III)---
 #define Button_PIN 35 //pushbutton connected to GND
 
-//--- Potentiometer Pin (Based on [*ref*], Lab 11 handout, Part III)---
+//--- Potentiometer Pin (Based on [1], Lab 12 handout, Part III)---
 #define Pot_PIN 34 //Potentiometer wiper 
 
 //--- OLED Pins---
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+
 #define OLED_CS 15
 #define OLED_DC 16
 #define OLED_RST 17
 
-//--- MFRC255 Pins ---
+//--- MFRC255 Pins --- Based on [1], Lab 9 handout, base code
+#define RFID_SDA 5
+#define RFID_RST 14
 
+MFRC522 rfid(RFID_SDA, RFID_RST); // instance of MFRC522
 
 //--- BME280 Pins ---
-#define BME280_SDA 21
+#define BMP280_SDA 21
+#define BMP280_CLK 22
 
 //--- SD Card Reader Pins ---
 #define SD_CS 2
 
 //-- Global Variables --
 //--- Common ---
-//--- LED ---
+//--- LED --- Based on [2], Lab 9 handout, base code
+unsigned long indicatorStart = 0; 
+unsigned long indicatorTime = 0; 
+bool indicatorOn = false; 
+
+String lastUID = ""; 
+unsigned long lastScanTime = 0;
+
 //--- Pushbutton ---
+<<<<<<< HEAD
 //---- Interupt ----
 // All variables based on [5], Lab 10 handout, Part IV
 volatile bool buttonFlag = false; //When button pressed, the flag is raised
@@ -50,12 +70,35 @@ int pressCountButton = 0; //Counts the number of times the button has been press
 //--- Masks ---
 
 //--- Potentiometer ---
+=======
+//--- Fan PWM --- Based on [1], Lab 12 handout, Part VII
+#define FanChannel 0
+const int FanFreq = 5000;
+const int FanResolution = 8;
+
+>>>>>>> Fan_Control2.0
 //--- OLED ---
+Adafruit_SSD1306 display(
+    SCREEN_WIDTH,
+    SCREEN_HEIGHT,
+    MOSI_PIN,
+    CLK_PIN,
+    OLED_DC,
+    OLED_RST,
+    OLED_CS
+);
 //--- MFRC255 ---
-//--- BME280 ---
+String authorizedUIDs[] = {"53 56 29 56"}; // UID (white card) authorized 
+int numAuthorized = 1; 
+
+//--- BME280 --- Based on [3], Lab 7 handout, base code
+Adafruit_BMP280 bmp;
+float temperature;
+
 //--- SD Card Reader ---
 
 //-- Functions --
+<<<<<<< HEAD
 //--- Help Button ---
 //---- Count ---- (Based on [5], Lab 10 handout, Part IV)
 void onButtonPressed(){
@@ -72,13 +115,190 @@ void IRAM_ATTR button_ISR(){
     }
 }
 
+=======
+//--- RFID Functions ---
+// getsUID() turns the card's UID into text | Based on [2], Lab 9 handout, base code
+String getUID()
+{
+    String uid = "";
+    for (byte i = 0; i < rfid.uid.size; i++)
+    {
+        if (rfid.uid.uidByte[i] < 0x10)
+        {
+            uid = uid + "0";
+        }
+        uid = uid + String(rfid.uid.uidByte[i], HEX);
+        if (i < rfid.uid.size - 1)
+        {
+            uid = uid + " ";
+        }
+    }
+    uid.toUpperCase();
+    return uid;
+}
+
+// decides if the card is authorized or not | Based on [2], Lab 9 handout, base code
+bool isAuthorized(String uid) 
+{ 
+  for (int i = 0; i < numAuthorized; i++) 
+  { 
+    if (uid == authorizedUIDs[i]) 
+    { 
+      return true; 
+    } 
+  } 
+  return false; 
+} 
+
+// event handlers for access granted and denied | Based on [2], Lab 9 handout, base code
+void startIndicatorTimer(unsigned long duration) 
+{ 
+  indicatorStart = millis(); 
+  indicatorTime = duration; 
+  indicatorOn = true; 
+} 
+
+void allIndicatorsOff() 
+{ 
+  digitalWrite(Green_LED, LOW); 
+  digitalWrite(Red_LED, LOW); 
+}  
+
+void onAccessGranted() 
+{ 
+  Serial.println("OCCUPIED"); 
+  allIndicatorsOff(); 
+  digitalWrite(Green_LED, HIGH); 
+  startIndicatorTimer(2000); 
+} 
+
+void onAccessDenied() 
+{ 
+  Serial.println("ACCESS DENIED"); 
+  allIndicatorsOff(); 
+  digitalWrite(Red_LED, HIGH);  
+  startIndicatorTimer(1000); 
+} 
+
+void onTimerExpired() 
+{ 
+  allIndicatorsOff(); 
+  indicatorOn = false; 
+  Serial.println("Ready"); 
+} 
+
+void onCardScanned(String uid) 
+{ 
+  if (uid == lastUID && millis() - lastScanTime < 2000) 
+  { 
+    Serial.println("Repeat ignored"); 
+    return; 
+  } 
+  lastUID = uid; 
+  lastScanTime = millis(); 
+
+  Serial.print("Card UID: "); 
+  Serial.println(uid); 
+
+  if (isAuthorized(uid) == true) 
+  { 
+    onAccessGranted(); 
+  } 
+  else 
+  { 
+    onAccessDenied(); 
+  } 
+} 
+
+//--- Fan Control Functions ---
+void fanControl(){
+  temperature = bmp.readTemperature(); //Based on [4], Lab 6 handout, Part 
+  int potValue = analogRead(Pot_PIN); //Reads the value of the potentiometer (Based on [5], Lab 12 handout, Part VII)
+  int difference = temperature - potValue; //Based on Abdallah
+  
+
+  Serial.print("Temperature: ");
+  Serial.println(temperature);
+  Serial.print("Thermostat: ");
+  Serial.println(potValue);
+
+  //Control the fan
+  //Verifies if the temperature is above the potValue
+  if (potValue < temperature) {
+    int duty = map((long)difference, 0, 10, 0, 255); //0 to 10 is the difference between the temperature values and the minimum for the PWM
+    ledcWrite(Fan_LED, duty); //Changes the LED light based on the duty cycle (Based on [1], Lab 12 handout, Part VII)
+  }
+
+  else{
+    ledcWrite(Fan_LED, 0);
+  }
+
+  delay(100); //Waits 100 ms before the next reading
+  
+}
+>>>>>>> Fan_Control2.0
 
 void setup(){
   //Button set-up
   pinMode(Button_PIN, INPUT_PULLUP);
 
+<<<<<<< HEAD
   //Interrupt set-up (Based on [5], Lab 10 handout, Part IV)
   attachInterrupt(digitalPinToInterrupt(Button_PIN), button_ISR, FALLING); //Set the mode to look at the falling edge
+=======
+  Serial.begin(115200);
+
+    //RFID code | Based on [2], Lab 9 handout, base code
+    SPI.begin();
+    rfid.PCD_Init();
+    delay(10);
+    rfid.PCD_DumpVersionToSerial();
+    Serial.println("AVAILABLE");
+
+    //LED code
+    pinMode(Green_LED, OUTPUT); 
+    pinMode(Red_LED, OUTPUT);
+    // Fan Control code (initialization) | Based on [1], Lab 12 handout, Part VII
+    ledcAttach(Fan_LED, 5000, 8); //Sets the PWM
+    
+    //Potentiometer code (initialization) | Based on [1], Lab 12 handout, Part III
+    analogSetAttenuation(ADC_11db); //Sets the attenuation to 11 dB (0-3.3V)
+    analogReadResolution(12); //ADC resolution of 12 bits (0-4095)
+    
+    //BMP280 code (initialization) | Based on [3], Lab 7 handout, base code
+    Wire.begin();
+ 
+    if (bmp.begin(0x76))
+    {
+     Serial.println("BMP280 Found at 0x76");
+    }
+      else if (bmp.begin(0x77))
+    {
+      Serial.println("BMP280 Found at 0x77");
+    }
+    else
+    {
+      Serial.println("BMP280 Not Found");
+    }
+
+    // OLED code (initialization) | Based on [4], Lab 6 handout, base code
+    display.begin(SSD1306_SWITCHCAPVCC);
+
+    // Clear Display
+    display.clearDisplay();
+
+    // Set Text Size
+    display.setTextSize(1);
+
+    // Set Text Color
+    display.setTextColor(SSD1306_WHITE);
+
+    // Update Display
+    display.display();
+
+  
+
+>>>>>>> Fan_Control2.0
 }
 
 void loop(){
@@ -89,4 +309,45 @@ void loop(){
     onButtonPressed(); //calls the handler
   }
 
+    //Card Dectection | Based on [2], Lab 9 handout, base code
+    if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true) 
+    { 
+    String uid = getUID(); 
+    onCardScanned(uid); 
+    rfid.PICC_HaltA(); 
+    rfid.PCD_StopCrypto1(); 
+    } 
+
+    // Indicator Timer | Based on [2], Lab 9 handout, base code
+    if (indicatorOn == true && millis() - indicatorStart >= indicatorTime) 
+    { 
+    onTimerExpired(); 
+    }
+    
+    //read temp lab 6
+    temperature = bmp.readTemperature();
+    
+    Serial.print("Temperature: ");
+    Serial.print(temperature);
+    Serial.println(" C");
+    
+    delay(1000);
+
+    // Clear the display
+    display.clearDisplay();
+
+    // Move the cursor to the top-left corner
+    display.setCursor(0,0);
+
+    // Display temperture, altitude and pressure
+    display.print("Temp:");
+    display.print(temperature);
+
+    // Update the display
+    display.display();
+
+    // Wait one second
+    delay(1000);
+    
+    fanControl();
 }
