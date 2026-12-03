@@ -76,7 +76,7 @@ Adafruit_SSD1306 display(
 String authorizedUIDs[] = {"53 56 29 56"}; // UID (white card) authorized 
 int numAuthorized = 1; 
 
-//--- BME280 --- Based on [*ref*], Lab 7 handout, base code
+//--- BME280 --- Based on [*ref*], Lab 7 handout, base codeBased and StackOverflow
 Adafruit_BMP280 bmp;
 float temperature;
 const int numReadings = 10;
@@ -280,23 +280,24 @@ void loop(){
     onTimerExpired(); 
     }
     
-      // subtract the last reading:
-  total = total - readings[readIndex];
-  // read from the sensor:
-  readings[readIndex] = bmp.readTemperature();
-  // add the reading to the total:
-  total = total + readings[readIndex];
-  // advance to the next position in the array:
-  readIndex = readIndex + 1;
+    // calculate average | Based on [*ref*], StackOverflow
+    // subtract the last reading:
+    total = total - readings[readIndex];
+    // read from the sensor:
+    readings[readIndex] = bmp.readTemperature();
+    // add the reading to the total:
+    total = total + readings[readIndex];
+    // advance to the next position in the array:
+    readIndex = readIndex + 1;
 
-  // if we're at the end of the array...
-  if (readIndex >= numReadings) {
-    // ...wrap around to the beginning:
-    readIndex = 0;
-  }
+    // if we're at the end of the array...
+    if (readIndex >= numReadings) {
+      // ...wrap around to the beginning:
+      readIndex = 0;
+    }
 
-  // calculate the average:
-  average = total / numReadings;
+    // calculate the average:
+    average = total / numReadings;
 
     static unsigned long lastUpdate = 0; //help of Claude
     if (millis() - lastUpdate >= 20000) {
