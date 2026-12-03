@@ -252,8 +252,6 @@ void loop(){
     // Update the display
     display.display();
 
-    // Wait one second
-    // delay(1000);
 
     //Card Dectection | Based on [*ref*], Lab 9 handout, base code
     if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true) 
@@ -277,40 +275,10 @@ void loop(){
       temperature = bmp.readTemperature();
     }
 
-    //read temp lab 6
-    // temperature = bmp.readTemperature();
+
     
     Serial.print("Temperature: ");
     Serial.print(temperature);
     Serial.println(" C");
     
-    // delay(1000);
-
-    // // Clear the display
-    // display.clearDisplay();
-
-    // // Move the cursor to the top-left corner
-    // display.setCursor(0,0);
-
-    // // Display temperture and status
-    // if (occupied == false) {
-    //   display.clearDisplay();
-    //   display.print("Status:");
-    //   display.println("Free");
-    //   display.print("Temp:");
-    //   display.print(temperature);
-    // }
-    // else {
-    //   display.clearDisplay();
-    //   display.print("Status:");
-    //   display.println("Occupied");
-    //   display.print("Temp:");
-    //   display.print(temperature);
-    // }
-
-    // // Update the display
-    // display.display();
-
-    // // Wait one second
-    // delay(1000);
 }
