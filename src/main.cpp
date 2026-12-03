@@ -42,10 +42,12 @@
 //--- LED ---
 //--- Pushbutton ---
 //---- Interupt ----
-// All variables based on [], Lab 10 handout, Part IV
+// All variables based on [5], Lab 10 handout, Part IV
 volatile bool buttonFlag = false; //When button pressed, the flag is raised
 volatile unsigned long lastInterrupt = 0; //last accepted press
 int pressCountButton = 0; //Counts the number of times the button has been pressed
+
+//--- Masks ---
 
 //--- Potentiometer ---
 //--- OLED ---
@@ -55,14 +57,14 @@ int pressCountButton = 0; //Counts the number of times the button has been press
 
 //-- Functions --
 //--- Help Button ---
-//---- Count ---- (Based on [], Lab 10 handout, Part IV)
+//---- Count ---- (Based on [5], Lab 10 handout, Part IV)
 void onButtonPressed(){
     pressCountButton++; //increases the press count
     Serial.print("Button Pressed. Count ="); //Displays on the serial monitor the amount of times it counts
     Serial.print(pressCountButton);
 }
 
-//---- ISR ---- (Based on [], Lab 10 handout, Part IV)
+//---- ISR ---- (Based on [5], Lab 10 handout, Part IV)
 void IRAM_ATTR button_ISR(){
     if (millis() - lastInterrupt > 200){
         lastInterrupt = millis(); //Remembers the last time the button was pressed
@@ -75,12 +77,12 @@ void setup(){
   //Button set-up
   pinMode(Button_PIN, INPUT_PULLUP);
 
-  //Interrupt set-up (Based on [], Lab 10 handout, Part IV)
+  //Interrupt set-up (Based on [5], Lab 10 handout, Part IV)
   attachInterrupt(digitalPinToInterrupt(Button_PIN), button_ISR, FALLING); //Set the mode to look at the falling edge
 }
 
 void loop(){
-  //Interupt (Based on [], Lab 10 handout, Part IV)
+  //Interupt (Based on [5], Lab 10 handout, Part IV)
   //Verifies if the flag has been raised
   if (buttonFlag == true) {
     buttonFlag = false; //Puts down the flag
