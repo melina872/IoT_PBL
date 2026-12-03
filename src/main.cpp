@@ -23,6 +23,7 @@
 #include <MFRC522.h> 
 
  
+#include <ctime>
 
 //-- Pin Definitions -- 
 
@@ -185,7 +186,9 @@ int readings[numReadings];      // the readings from the analog input
 int readIndex = 0;              // the index of the current reading
 int total = 0;                  // the running total
 int average = 0;                // the average
-//--- SD Card Reader --- 
+//--- SD Card Reader --- Based on [*ref*], Lab 5 handout, base code
+const int chipSelect = 2;
+File dataFile;  
 
 //--- Web Page --- 
 
@@ -260,6 +263,26 @@ const char webpage [] PROGMEM = R"rawliteral(
  
 
 //-- Functions -- 
+// Save the UID to SD card
+void saveToSD(String uid) {
+  File file = SD.open("/attendence.csv", FILE_APPEND);
+
+  // Get the timestamp for date and time
+  time_t timestamp;
+  time(&timestamp);
+
+  if (file) {
+      file.print(uid);
+      file.print(", ");
+      file.println(ctime(&timestamp));
+      file.close();
+
+      Serial.println("UID saved successfully!");
+  }
+  else {
+    Serial.println("Error opening CSV file");
+  }
+}
 
  
 
@@ -719,6 +742,28 @@ void setup(){
 
     // Callbacks
     touchCallback = onTouchDetected; 
+
+    //SD Card code
+    Serial.println("Initializing SD Card...");
+
+    if( SD.begin(chipSelect) ) { 
+      Serial.println("SD Card Found"); 
+      } 
+      else { 
+      Serial.println("SD Card Not Found"); 
+      }
+
+    // Create CSV file and write header
+    File file = SD.open("/attendence.csv", FILE_WRITE);
+    if (file) {
+        file.println("UIDs, Timestamp");
+        file.close();
+
+        Serial.println("CSV Header Written");
+    }
+    else {
+      Serial.println("Failed to Create File");
+    }
 }
 
 void loop(){ 
@@ -737,7 +782,9 @@ void loop(){
 
     {  
 
-    String uid = getUID();  
+    String uid = getUID(); 
+    Serial.println("Scanned UID: " + uid);
+    saveToSD(uid);
 
     onCardScanned(uid);  
 
