@@ -78,11 +78,13 @@ const int FanResolution = 8;
 
 
 //--- OLED ---
+
+bool occupied = false;
+
 Adafruit_SSD1306 display(
     SCREEN_WIDTH,
     SCREEN_HEIGHT,
-    MOSI_PIN,
-    CLK_PIN,
+    &SPI,
     OLED_DC,
     OLED_RST,
     OLED_CS
@@ -161,7 +163,8 @@ void allIndicatorsOff()
 void onAccessGranted() 
 { 
   Serial.println("OCCUPIED"); 
-  allIndicatorsOff(); 
+  allIndicatorsOff();
+  occupied = true; 
   digitalWrite(Green_LED, HIGH); 
   startIndicatorTimer(2000); 
 } 
@@ -240,8 +243,8 @@ void setup(){
 
   Serial.begin(115200);
 
-    //RFID code | Based on [2], Lab 9 handout, base code
-    SPI.begin();
+    //RFID code | Based on [*ref*], Lab 9 handout, base code
+
     rfid.PCD_Init();
     delay(10);
     rfid.PCD_DumpVersionToSerial();
@@ -298,6 +301,32 @@ void loop(){
     statusByte |= 0b00000100; // Set bit 2 to 1
   }
 
+     // Clear the display
+    display.clearDisplay();
+
+    // Move the cursor to the top-left corner
+    display.setCursor(0,0);
+
+    // Display temperture and status
+    if (occupied == false) {
+      display.clearDisplay();
+      display.print("Status:");
+      display.println("Free");
+      display.print("Temp:");
+      display.print(temperature);
+    }
+    else {
+      display.clearDisplay();
+      display.print("Status:");
+      display.println("Occupied");
+      display.print("Temp:");
+      display.print(temperature);
+    }
+
+    // Update the display
+    display.display();
+
+
     //Card Dectection | Based on [2], Lab 9 handout, base code
     if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true) 
     { 
@@ -313,8 +342,14 @@ void loop(){
     onTimerExpired(); 
     }
     
-    //read temp lab 6
-    temperature = bmp.readTemperature();
+    static unsigned long lastUpdate = 0; //help of Claude
+    if (millis() - lastUpdate >= 1000) {
+      lastUpdate = millis();
+      //read temp lab 6
+      temperature = bmp.readTemperature();
+    }
+
+
     
     Serial.print("Temperature: ");
     Serial.print(temperature);
