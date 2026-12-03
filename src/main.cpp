@@ -333,6 +333,8 @@ void setup(){
     // Update Display
     display.display();
 
+  
+
 }
 
 void loop(){
