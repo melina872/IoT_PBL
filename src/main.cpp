@@ -179,7 +179,12 @@ int numAuthorized = 1;
 //--- BME280 --- Based on [*ref*], Lab 7 handout, base code
 Adafruit_BMP280 bmp;
 float temperature;
+const int numReadings = 10;
 
+int readings[numReadings];      // the readings from the analog input
+int readIndex = 0;              // the index of the current reading
+int total = 0;                  // the running total
+int average = 0;                // the average
 //--- SD Card Reader --- 
 
 //--- Web Page --- 
