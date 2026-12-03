@@ -198,8 +198,7 @@ void allIndicatorsOff()
 void onAccessGranted() 
 { 
   Serial.println("OCCUPIED"); 
-  allIndicatorsOff();
-  occupied = true; 
+  allIndicatorsOff(); 
   digitalWrite(Green_LED, HIGH); 
   startIndicatorTimer(2000); 
 } 
@@ -245,8 +244,10 @@ void onCardScanned(String uid)
 //--- Web Page Functions ---
 void handleRoot(){
     String page = webpage;
-    page.replace("ROOM_STATUS", );
-
+    page.replace("ROOM_STATUS", String(occupied));
+    page.replace("ROOM_TEMP", String(temperature));
+    page.replace("FAN_LEVEL", String(ledcRead(Fan_LED)));
+    page.replace("STATUS_BYTE", String(statusByte));
 }
 
 //--- Fan Control Functions ---
@@ -276,17 +277,12 @@ void fanControl(){
   
 }
 
-
 void setup(){
-  //Button set-up
-  pinMode(Button_PIN, INPUT_PULLUP);
-  //Interrupt set-up (Based on [5], Lab 10 handout, Part IV)
-  attachInterrupt(digitalPinToInterrupt(Button_PIN), button_ISR, FALLING); //Set the mode to look at the falling edge
 
   Serial.begin(115200);
 
-    //RFID code | Based on [*ref*], Lab 9 handout, base code
-
+    //RFID code | Based on [2], Lab 9 handout, base code
+    SPI.begin();
     rfid.PCD_Init();
     delay(10);
     rfid.PCD_DumpVersionToSerial();
@@ -338,38 +334,6 @@ void setup(){
 }
 
 void loop(){
-  //Interupt (Based on [5], Lab 10 handout, Part IV)
-  //Verifies if the flag has been raised
-  if (buttonFlag == true) {
-    buttonFlag = false; //Puts down the flag
-    statusByte |= 0b00000100; // Set bit 2 to 1
-  }
-
-     // Clear the display
-    display.clearDisplay();
-
-    // Move the cursor to the top-left corner
-    display.setCursor(0,0);
-
-    // Display temperture and status
-    if (occupied == false) {
-      display.clearDisplay();
-      display.print("Status:");
-      display.println("Free");
-      display.print("Temp:");
-      display.print(temperature);
-    }
-    else {
-      display.clearDisplay();
-      display.print("Status:");
-      display.println("Occupied");
-      display.print("Temp:");
-      display.print(temperature);
-    }
-
-    // Update the display
-    display.display();
-
 
     //Card Dectection | Based on [2], Lab 9 handout, base code
     if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true) 
@@ -386,14 +350,8 @@ void loop(){
     onTimerExpired(); 
     }
     
-    static unsigned long lastUpdate = 0; //help of Claude
-    if (millis() - lastUpdate >= 1000) {
-      lastUpdate = millis();
-      //read temp lab 6
-      temperature = bmp.readTemperature();
-    }
-
-
+    //read temp lab 6
+    temperature = bmp.readTemperature();
     
     Serial.print("Temperature: ");
     Serial.print(temperature);
