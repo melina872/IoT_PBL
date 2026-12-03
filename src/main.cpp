@@ -60,17 +60,31 @@ String lastUID = "";
 unsigned long lastScanTime = 0;
 
 //--- Pushbutton ---
+//---- Interrupt ----
+// All variables based on [5], Lab 10 handout, Part IV
+volatile bool buttonFlag = false; //When button pressed, the flag is raised
+volatile unsigned long lastInterrupt = 0; //last accepted press
+int pressCountButton = 0; //Counts the number of times the button has been pressed
+
+//--- Bytes ---
+byte statusByte = 0b00000000; //set the status byte to 0
+byte previousStatusByte = 0b00000000; //set the previous status byte to 0
+
+//--- Potentiometer ---
 //--- Fan PWM --- Based on [1], Lab 12 handout, Part VII
 #define FanChannel 0
 const int FanFreq = 5000;
 const int FanResolution = 8;
 
+
 //--- OLED ---
+
+bool occupied = false;
+
 Adafruit_SSD1306 display(
     SCREEN_WIDTH,
     SCREEN_HEIGHT,
-    MOSI_PIN,
-    CLK_PIN,
+    &SPI,
     OLED_DC,
     OLED_RST,
     OLED_CS
@@ -121,6 +135,18 @@ const char webpage [] PROGMEM = R"rawliteral(
 )rawliteral";
 
 //-- Functions --
+
+//--- Help Button ---
+
+//---- ISR ---- (Based on [5], Lab 10 handout, Part IV)
+void IRAM_ATTR button_ISR(){
+    if (millis() - lastInterrupt > 200){
+        lastInterrupt = millis(); //Remembers the last time the button was pressed
+        buttonFlag = true; //raises the flag for loop()
+    }
+}
+
+
 //--- RFID Functions ---
 // getsUID() turns the card's UID into text | Based on [2], Lab 9 handout, base code
 String getUID()
@@ -172,7 +198,8 @@ void allIndicatorsOff()
 void onAccessGranted() 
 { 
   Serial.println("OCCUPIED"); 
-  allIndicatorsOff(); 
+  allIndicatorsOff();
+  occupied = true; 
   digitalWrite(Green_LED, HIGH); 
   startIndicatorTimer(2000); 
 } 
@@ -249,12 +276,17 @@ void fanControl(){
   
 }
 
+
 void setup(){
+  //Button set-up
+  pinMode(Button_PIN, INPUT_PULLUP);
+  //Interrupt set-up (Based on [5], Lab 10 handout, Part IV)
+  attachInterrupt(digitalPinToInterrupt(Button_PIN), button_ISR, FALLING); //Set the mode to look at the falling edge
 
   Serial.begin(115200);
 
-    //RFID code | Based on [2], Lab 9 handout, base code
-    SPI.begin();
+    //RFID code | Based on [*ref*], Lab 9 handout, base code
+
     rfid.PCD_Init();
     delay(10);
     rfid.PCD_DumpVersionToSerial();
@@ -301,11 +333,41 @@ void setup(){
     // Update Display
     display.display();
 
-  
-
 }
 
 void loop(){
+  //Interupt (Based on [5], Lab 10 handout, Part IV)
+  //Verifies if the flag has been raised
+  if (buttonFlag == true) {
+    buttonFlag = false; //Puts down the flag
+    statusByte |= 0b00000100; // Set bit 2 to 1
+  }
+
+     // Clear the display
+    display.clearDisplay();
+
+    // Move the cursor to the top-left corner
+    display.setCursor(0,0);
+
+    // Display temperture and status
+    if (occupied == false) {
+      display.clearDisplay();
+      display.print("Status:");
+      display.println("Free");
+      display.print("Temp:");
+      display.print(temperature);
+    }
+    else {
+      display.clearDisplay();
+      display.print("Status:");
+      display.println("Occupied");
+      display.print("Temp:");
+      display.print(temperature);
+    }
+
+    // Update the display
+    display.display();
+
 
     //Card Dectection | Based on [2], Lab 9 handout, base code
     if (rfid.PICC_IsNewCardPresent() == true && rfid.PICC_ReadCardSerial() == true) 
@@ -322,8 +384,14 @@ void loop(){
     onTimerExpired(); 
     }
     
-    //read temp lab 6
-    temperature = bmp.readTemperature();
+    static unsigned long lastUpdate = 0; //help of Claude
+    if (millis() - lastUpdate >= 1000) {
+      lastUpdate = millis();
+      //read temp lab 6
+      temperature = bmp.readTemperature();
+    }
+
+
     
     Serial.print("Temperature: ");
     Serial.print(temperature);
@@ -348,4 +416,38 @@ void loop(){
     delay(1000);
     
     fanControl();
+
+    //Interupt (Based on [5], Lab 10 handout, Part IV)
+    if (buttonFlag == true)  {
+      buttonFlag = false; //Puts down the flag
+      statusByte |= 0b00000100; // Set bit 2 to 1
+    }
+    
+    // Byte manipulation
+    //Checks if the room is occupied and updates the status byte accordingly
+    if (occupied == true) {
+        statusByte |= 0b00000001; // Set bit 1 to 1
+    } else {
+        statusByte &= ~0b00000001; // Set bit 1 to 0
+    }
+    // Reads the value of the potentiometer and compares it to the temperature and changes the byte accordingly
+    int potValue = analogRead(Pot_PIN); //Reads the value of the potentiometer (Based on [5], Lab 12 handout, Part VII)
+    if (temperature > potValue) {
+        statusByte |= 0b00000010; // Set bit 0 to 1
+    } else {
+        statusByte &= ~0b00000010; // Set bit 0 to 0
+    }
+    
+    // Checks if the button has been pressed and updates the status byte accordingly
+    if ((statusByte & 0b00000100) && !(previousStatusByte & 0b00000100)) { 
+        Serial.println("Fan ON");
+      Serial.println("Help Requested");
+    }
+
+    if (statusByte != previousStatusByte) {
+        Serial.print("Status Byte Changed: ");
+        Serial.println(statusByte, BIN);
+        previousStatusByte = statusByte; //Based on [7], Lab 2 handout
+    }
+    
 }
