@@ -48,6 +48,9 @@ MFRC522 rfid(RFID_SDA, RFID_RST); // instance of MFRC522
 //--- SD Card Reader Pins ---
 #define SD_CS 2
 
+//--- TouchPad Pin --- (Based on [*ref*], Lab 10 handout)
+#define TOUCH_PIN 4
+
 //-- Global Variables --
 //--- Common ---
 //--- LED --- Based on [*ref*], Lab 9 handout, base code
@@ -185,6 +188,38 @@ void onCardScanned(String uid)
   } 
 } 
 
+//--- TouchPad --- (Based on [*ref*], Lab 10 handout)
+// Your threshold from the calibration table: (not touched + touched) ÷ 2.
+const int TOUCH_THRESHOLD = 790.5;
+
+// A Callback is a variable that holds a function (no inputs, returns nothing).
+typedef void (*Callback)();
+Callback touchCallback;     // what a touch does
+
+// Changed inside touch_ISR(), so they are volatile.
+volatile bool touchFlag = false;        // raised by the ISR on a touch
+volatile unsigned long lastTouch = 50;   // time of the last accepted touch
+
+// onTouchDetected() – the callback for the touch sensor.
+// loop() calls it every time touch_ISR() raises touchFlag.
+void onTouchDetected(){
+  Serial.println("Touch Detected");
+  // touchAttachInterrupt(TOUCH_PIN, touch_ISR, TOUCH_THRESHOLD);
+
+  esp_sleep_enable_touchpad_wakeup();
+
+  esp_deep_sleep_start();
+}
+
+void IRAM_ATTR touch_ISR()
+{
+  if (millis() - lastTouch > 1000)
+  {
+    lastTouch = millis();   // remember when this touch happened
+    touchFlag = true;       // raise the flag for loop()
+  }
+}
+
 void setup(){
 
     Serial.begin(115200);
@@ -235,6 +270,12 @@ void setup(){
 
     // Update Display
     display.display();
+
+    // Under // Interrupts: attach touch_ISR() to the touch pin. It runs when the | (Based on [*ref*], Lab 10 handout)
+    touchAttachInterrupt(TOUCH_PIN, touch_ISR, TOUCH_THRESHOLD);
+
+    // Callbacks
+    touchCallback = onTouchDetected; 
 }
 
 void loop(){
@@ -313,4 +354,10 @@ void loop(){
     Serial.print(temperature);
     Serial.println(" C");
     
+    // Touch sensor (interrupt)
+    if (touchFlag == true)
+    {
+      touchFlag = false;     // lower the flag
+      touchCallback();       // call the touch callback ("Call a Callback")
+    }
 }
