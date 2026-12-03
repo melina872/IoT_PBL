@@ -214,7 +214,8 @@ void setup(){
     //LED code
     pinMode(Green_LED, OUTPUT); 
     pinMode(Red_LED, OUTPUT);
-
+    // Fan Control code (initialization) | Based on [*ref*], Lab 12 handout, Part VII
+    ledcAttach(Fan_LED, 5000, 8); //Sets the PWM
     //BMP280 code (initialization) | Based on [*ref*], Lab 7 handout, base code
     Wire.begin();
  
@@ -245,6 +246,8 @@ void setup(){
 
     // Update Display
     display.display();
+
+
 }
 
 void loop(){
