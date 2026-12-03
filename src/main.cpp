@@ -382,13 +382,18 @@ void loop(){
     }
     
     // Byte manipulation
-
+    //Checks if the room is occupied and updates the status byte accordingly
+    if (occupied == true) {
+        statusByte |= 0b00000001; // Set bit 1 to 1
+    } else {
+        statusByte &= ~0b00000001; // Set bit 1 to 0
+    }
     // Reads the value of the potentiometer and compares it to the temperature and changes the byte accordingly
     int potValue = analogRead(Pot_PIN); //Reads the value of the potentiometer (Based on [5], Lab 12 handout, Part VII)
     if (temperature > potValue) {
-        statusByte |= 0b00000001; // Set bit 0 to 1
+        statusByte |= 0b00000010; // Set bit 0 to 1
     } else {
-        statusByte &= ~0b00000001; // Set bit 0 to 0
+        statusByte &= ~0b00000010; // Set bit 0 to 0
     }
     
     // Checks if the button has been pressed and updates the status byte accordingly
