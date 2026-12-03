@@ -60,23 +60,23 @@ String lastUID = "";
 unsigned long lastScanTime = 0;
 
 //--- Pushbutton ---
-<<<<<<< HEAD
-//---- Interupt ----
+//---- Interrupt ----
 // All variables based on [5], Lab 10 handout, Part IV
 volatile bool buttonFlag = false; //When button pressed, the flag is raised
 volatile unsigned long lastInterrupt = 0; //last accepted press
 int pressCountButton = 0; //Counts the number of times the button has been pressed
 
-//--- Masks ---
+//--- Bytes ---
+byte statusByte = 0b00000000; //set the status byte to 0
+byte previousStatusByte = 0b00000000; //set the previous status byte to 0
 
 //--- Potentiometer ---
-=======
 //--- Fan PWM --- Based on [1], Lab 12 handout, Part VII
 #define FanChannel 0
 const int FanFreq = 5000;
 const int FanResolution = 8;
 
->>>>>>> Fan_Control2.0
+
 //--- OLED ---
 Adafruit_SSD1306 display(
     SCREEN_WIDTH,
@@ -98,14 +98,8 @@ float temperature;
 //--- SD Card Reader ---
 
 //-- Functions --
-<<<<<<< HEAD
+
 //--- Help Button ---
-//---- Count ---- (Based on [5], Lab 10 handout, Part IV)
-void onButtonPressed(){
-    pressCountButton++; //increases the press count
-    Serial.print("Button Pressed. Count ="); //Displays on the serial monitor the amount of times it counts
-    Serial.print(pressCountButton);
-}
 
 //---- ISR ---- (Based on [5], Lab 10 handout, Part IV)
 void IRAM_ATTR button_ISR(){
@@ -115,7 +109,7 @@ void IRAM_ATTR button_ISR(){
     }
 }
 
-=======
+
 //--- RFID Functions ---
 // getsUID() turns the card's UID into text | Based on [2], Lab 9 handout, base code
 String getUID()
@@ -236,16 +230,14 @@ void fanControl(){
   delay(100); //Waits 100 ms before the next reading
   
 }
->>>>>>> Fan_Control2.0
+
 
 void setup(){
   //Button set-up
   pinMode(Button_PIN, INPUT_PULLUP);
-
-<<<<<<< HEAD
   //Interrupt set-up (Based on [5], Lab 10 handout, Part IV)
   attachInterrupt(digitalPinToInterrupt(Button_PIN), button_ISR, FALLING); //Set the mode to look at the falling edge
-=======
+
   Serial.begin(115200);
 
     //RFID code | Based on [2], Lab 9 handout, base code
@@ -296,9 +288,6 @@ void setup(){
     // Update Display
     display.display();
 
-  
-
->>>>>>> Fan_Control2.0
 }
 
 void loop(){
@@ -306,7 +295,7 @@ void loop(){
   //Verifies if the flag has been raised
   if (buttonFlag == true) {
     buttonFlag = false; //Puts down the flag
-    onButtonPressed(); //calls the handler
+    statusByte |= 0b00000100; // Set bit 2 to 1
   }
 
     //Card Dectection | Based on [2], Lab 9 handout, base code
@@ -350,4 +339,33 @@ void loop(){
     delay(1000);
     
     fanControl();
+
+    //Interupt (Based on [5], Lab 10 handout, Part IV)
+    if (buttonFlag == true)  {
+      buttonFlag = false; //Puts down the flag
+      statusByte |= 0b00000100; // Set bit 2 to 1
+    }
+    
+    // Byte manipulation
+
+    // Reads the value of the potentiometer and compares it to the temperature and changes the byte accordingly
+    int potValue = analogRead(Pot_PIN); //Reads the value of the potentiometer (Based on [5], Lab 12 handout, Part VII)
+    if (temperature > potValue) {
+        statusByte |= 0b00000001; // Set bit 0 to 1
+    } else {
+        statusByte &= ~0b00000001; // Set bit 0 to 0
+    }
+    
+    // Checks if the button has been pressed and updates the status byte accordingly
+    if ((statusByte & 0b00000100) && !(previousStatusByte & 0b00000100)) { 
+        Serial.println("Fan ON");
+      Serial.println("Help Requested");
+    }
+
+    if (statusByte != previousStatusByte) {
+        Serial.print("Status Byte Changed: ");
+        Serial.println(statusByte, BIN);
+        previousStatusByte = statusByte; //Based on [7], Lab 2 handout
+    }
+    
 }
