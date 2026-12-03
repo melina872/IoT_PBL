@@ -195,7 +195,7 @@ void fanControl(){
   //Control the fan
   //Verifies if the temperature is above the potValue
   if (potValue < temperature) {
-    int duty = map((long)difference, 0, 40, 0, 255); //0 to 40 is the difference between the temperature values and the minimum for the PWM
+    int duty = map((long)difference, 0, 10, 0, 255); //0 to 10 is the difference between the temperature values and the minimum for the PWM
     ledcWrite(Fan_LED, duty); //Changes the LED light based on the duty cycle (Based on [1], Lab 12 handout, Part VII)
   }
 
