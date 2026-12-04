@@ -234,7 +234,8 @@ const char webpage [] PROGMEM = R"rawliteral(
 
         <p class="value" style="align: center; font-size: 20px"> 
 
-            ROOM_STATUS 
+          Room status:  
+          ROOM_STATUS 
 
         </p> 
 
@@ -533,7 +534,7 @@ void handleRoot(){
 
     String page = webpage; 
 
-    page.replace("ROOM_STATUS", String("Room Status: ", occupied)); 
+    page.replace("ROOM_STATUS", String( occupied)); 
 
     page.replace("ROOM_TEMP", String(temperature)); 
 
