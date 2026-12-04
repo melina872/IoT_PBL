@@ -241,17 +241,20 @@ const char webpage [] PROGMEM = R"rawliteral(
 
         <p class="value" style="align: center; font-size: 20px"> 
 
-            ROOM_TEMP 
+          Room temperature: 
+          ROOM_TEMP 
         </p> 
 
         <p class="value" style="align: center; font-size: 20px"> 
 
-            FAN_LEVEL 
+          Fan level:
+          FAN_LEVEL 
 
         </p> 
 
         <p class="value" style="align: center; font-size: 20px"> 
 
+            Status Byte: 
             STATUS_BYTE 
 
         </p> 
@@ -534,7 +537,7 @@ void handleRoot(){
 
     String page = webpage; 
 
-    page.replace("ROOM_STATUS", String( occupied)); 
+    page.replace("ROOM_STATUS", String(occupied ? "Occupied" : "Free")); 
 
     page.replace("ROOM_TEMP", String(temperature)); 
 
@@ -690,7 +693,7 @@ void setup(){
 
  
 
-    // Based on [*ref*], Lab 7 handout, Part 12 
+    // Based on [], Lab 7 handout, Part 12 
 
     // Routes 
 
