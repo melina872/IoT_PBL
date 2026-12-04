@@ -232,25 +232,24 @@ const char webpage [] PROGMEM = R"rawliteral(
 
         </center> 
 
-        <p class="value"> 
+        <p class="value" style="align: center; font-size: 20px"> 
 
             ROOM_STATUS 
 
         </p> 
 
-        <p class="value"> 
+        <p class="value" style="align: center; font-size: 20px"> 
 
             ROOM_TEMP 
-
         </p> 
 
-        <p class="value"> 
+        <p class="value" style="align: center; font-size: 20px"> 
 
             FAN_LEVEL 
 
         </p> 
 
-        <p class="value"> 
+        <p class="value" style="align: center; font-size: 20px"> 
 
             STATUS_BYTE 
 
