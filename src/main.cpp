@@ -537,7 +537,13 @@ void handleRoot(){
 
     String page = webpage; 
 
-    page.replace("ROOM_STATUS", String(occupied ? "Occupied" : "Free")); 
+    //With the help of CLaude. Changes the string for the room status
+    if(occupied == true) {
+      page.replace("ROOM_STATUS", "Occupied");
+    }
+    else {
+      page.replace("ROOM_STATUS", "Free");
+    }
 
     page.replace("ROOM_TEMP", String(temperature)); 
 
