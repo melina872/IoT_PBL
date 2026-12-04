@@ -625,7 +625,7 @@ void setup(){
 
     rfid.PCD_Init(); 
 
-    delay(10); 
+    // delay(10); 
 
     rfid.PCD_DumpVersionToSerial(); 
 
@@ -834,7 +834,7 @@ void loop(){
 
      
 
-    delay(1000); 
+    // delay(1000); 
 
  
 
@@ -872,7 +872,7 @@ void loop(){
 
     // Wait one second 
 
-    delay(1000); 
+    // delay(1000); 
 
      
 
