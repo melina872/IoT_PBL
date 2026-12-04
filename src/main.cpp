@@ -533,7 +533,7 @@ void handleRoot(){
 
     String page = webpage; 
 
-    page.replace("ROOM_STATUS", String(occupied)); 
+    page.replace("ROOM_STATUS", String("Room Status: ", occupied)); 
 
     page.replace("ROOM_TEMP", String(temperature)); 
 
