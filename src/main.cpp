@@ -415,6 +415,8 @@ void onAccessGranted()
 
   allIndicatorsOff();  
 
+  occupied = true;
+
   digitalWrite(Green_LED, HIGH);  
 
   startIndicatorTimer(2000);  
