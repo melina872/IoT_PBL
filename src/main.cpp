@@ -938,7 +938,7 @@ void loop(){
     average = total / numReadings;
 
     static unsigned long lastUpdate = 0; //help of Claude
-    if (millis() - lastUpdate >= 2000) {
+    if (millis() - lastUpdate >= 8000) {
       lastUpdate = millis();
       occupied = false; // Reset occupied status every second
       //read temp lab 6
