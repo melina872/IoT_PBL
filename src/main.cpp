@@ -498,7 +498,7 @@ void onCardScanned(String uid)
 
 //--- TouchPad --- (Based on [*ref*], Lab 10 handout)
 // Your threshold from the calibration table: (not touched + touched) ÷ 2.
-const int TOUCH_THRESHOLD = 790.5;
+const int TOUCH_THRESHOLD = 30;
 
 // A Callback is a variable that holds a function (no inputs, returns nothing).
 typedef void (*Callback)();
@@ -746,6 +746,9 @@ void setup(){
     // Update Display
     display.display();
 
+    //Interrupt code
+    // Based on [5], Lab 10 handout, Part IV
+    attachInterrupt(digitalPinToInterrupt(Button_PIN), button_ISR, FALLING); //Attach the interrupt to the button pin
     // Under // Interrupts: attach touch_ISR() to the touch pin. It runs when the | (Based on [*ref*], Lab 10 handout)
     touchAttachInterrupt(TOUCH_PIN, touch_ISR, TOUCH_THRESHOLD);
 
